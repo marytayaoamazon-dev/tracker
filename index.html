@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Delivery Alerts Standalone</title>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --panel: #ffffff;
+        --soft: #f9fafb;
+        --ink: #1d2433;
+        --muted: #667085;
+        --line: #d9dee7;
+        --teal: #006d77;
+        --red: #c83737;
+        --red-bg: #fff0f0;
+        --amber: #a15c00;
+        --amber-bg: #fff7e6;
+        --blue: #1b5fa7;
+        --blue-bg: #eef6ff;
+        --green: #247a48;
+        --green-bg: #ecf9f0;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      button, input, select { font: inherit; }
+      button { cursor: pointer; }
+      button:disabled { opacity: .5; cursor: not-allowed; }
+
+      .shell {
+        width: min(1480px, calc(100% - 28px));
+        margin: 0 auto;
+        padding: 24px 0 34px;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+
+      .eyebrow {
+        margin: 0 0 4px;
+        color: var(--teal);
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(32px, 5vw, 52px);
+        line-height: 1;
+      }
+
+      .pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #fff;
+        padding: 9px 13px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
+      }
+
+      .panel, .dashboard {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: 0 18px 50px rgba(28, 37, 54, .08);
+      }
+
+      .panel {
+        position: sticky;
+        top: 16px;
+        padding: 16px;
+      }
+
+      .file-drop {
+        display: grid;
+        place-items: center;
+        min-height: 140px;
+        border: 1px dashed #c5ccd8;
+        border-radius: 8px;
+        background: var(--soft);
+        text-align: center;
+      }
+
+      .file-drop input {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        opacity: 0;
+      }
+
+      .file-title {
+        display: block;
+        width: 100%;
+        padding: 0 16px;
+        font-size: 16px;
+        font-weight: 800;
+        overflow-wrap: anywhere;
+      }
+
+      .file-meta {
+        display: block;
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin: 14px 0;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+      }
+
+      label.wide, .switch {
+        grid-column: 1 / -1;
+      }
+
+      label span {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      input, select {
+        width: 100%;
+        min-height: 42px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: #fff;
+        color: var(--ink);
+        padding: 9px 10px;
+        outline: none;
+      }
+
+      input:focus, select:focus {
+        border-color: var(--teal);
+        box-shadow: 0 0 0 3px rgba(0, 109, 119, .12);
+      }
+
+      .switch {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 0 12px;
+        background: #fff;
+      }
+
+      .switch input {
+        width: 20px;
+        min-height: 20px;
+        accent-color: var(--teal);
+      }
+
+      .action {
+        width: 100%;
+        min-height: 46px;
+        border: 0;
+        border-radius: 7px;
+        background: var(--teal);
+        color: #fff;
+        font-weight: 900;
+      }
+
+      .hint {
+        margin-top: 12px;
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .dashboard {
+        min-width: 0;
+        padding: 16px;
+      }
+
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .kpi {
+        min-height: 92px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 14px;
+        background: var(--soft);
+      }
+
+      .kpi span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 900;
+        text-transform: uppercase;
+      }
+
+      .kpi strong {
+        display: block;
+        margin-top: 8px;
+        font-size: 34px;
+        line-height: 1;
+      }
+
+      .red { background: var(--red-bg); color: var(--red); }
+      .amber { background: var(--amber-bg); color: var(--amber); }
+      .blue { background: var(--blue-bg); color: var(--blue); }
+
+      .bar {
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) auto auto;
+        gap: 10px;
+        align-items: center;
+        margin: 14px 0 12px;
+      }
+
+      .segment {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 3px;
+        background: var(--soft);
+        overflow-x: auto;
+      }
+
+      .segment button, .exports button {
+        min-height: 34px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--muted);
+        padding: 0 10px;
+        font-size: 13px;
+        font-weight: 900;
+        white-space: nowrap;
+      }
+
+      .segment button.active {
+        background: #fff;
+        color: var(--teal);
+        box-shadow: 0 1px 4px rgba(28, 37, 54, .12);
+      }
+
+      .exports {
+        display: flex;
+        gap: 8px;
+      }
+
+      .exports button {
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--ink);
+      }
+
+      .notice {
+        min-height: 38px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: var(--soft);
+        color: var(--muted);
+        padding: 9px 11px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .notice.error {
+        border-color: #f0b8b8;
+        background: var(--red-bg);
+        color: var(--red);
+      }
+
+      .notice.success {
+        border-color: #b9dfc7;
+        background: var(--green-bg);
+        color: var(--green);
+      }
+
+      .table-frame {
+        margin-top: 12px;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+      }
+
+      table {
+        width: 100%;
+        min-width: 1180px;
+        border-collapse: collapse;
+      }
+
+      th, td {
+        border-bottom: 1px solid var(--line);
+        padding: 11px 12px;
+        text-align: left;
+        vertical-align: top;
+        font-size: 13px;
+      }
+
+      th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #f1f4f8;
+        color: #3e4655;
+        font-size: 12px;
+        text-transform: uppercase;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        min-height: 26px;
+        border-radius: 999px;
+        padding: 4px 9px;
+        font-size: 12px;
+        font-weight: 900;
+        white-space: nowrap;
+      }
+
+      .badge-failed { background: var(--red-bg); color: var(--red); }
+      .badge-stuck { background: var(--amber-bg); color: var(--amber); }
+      .badge-not-delivered { background: var(--blue-bg); color: var(--blue); }
+      .badge-review { background: var(--green-bg); color: var(--green); }
+
+      .main {
+        display: block;
+        color: var(--ink);
+        font-weight: 800;
+        overflow-wrap: anywhere;
+      }
+
+      .sub {
+        display: block;
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+
+      .empty {
+        height: 180px;
+        color: var(--muted);
+        text-align: center;
+        vertical-align: middle;
+      }
+
+      @media (max-width: 1160px) {
+        .workspace, .bar { grid-template-columns: 1fr; }
+        .panel { position: static; }
+      }
+
+      @media (max-width: 760px) {
+        .shell { width: min(100% - 20px, 1480px); }
+        header, .grid, .kpis { grid-template-columns: 1fr; display: grid; }
+        label.wide, .switch { grid-column: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div>
+          <p class="eyebrow">Standalone File App</p>
+          <h1>Delivery Alerts</h1>
+        </div>
+        <div class="pill" id="modePill">Online CSV / TSV app</div>
+      </header>
+
+      <main class="workspace">
+        <section class="panel">
+          <form id="form">
+            <label class="file-drop">
+              <input id="fileInput" type="file" accept=".csv,.tsv,.txt">
+              <span class="file-title" id="fileTitle">Choose order file</span>
+              <span class="file-meta" id="fileMeta">CSV or TSV, no server needed</span>
+            </label>
+
+            <div class="grid">
+              <label class="wide">
+                <span>Track Statuses</span>
+                <input name="statusFilter" value="SHIPPED, IN TRANSIT, NOT DELIVERED, FAILED">
+              </label>
+              <label>
+                <span>Stuck Days</span>
+                <input name="stuckDays" type="number" min="0" value="10">
+              </label>
+              <label>
+                <span>Today</span>
+                <input name="today" type="date" id="today">
+              </label>
+              <label class="switch">
+                <input name="includeStale" type="checkbox" checked>
+                <span>Alert stale updates</span>
+              </label>
+              <label class="wide">
+                <span>Product Name</span>
+                <input name="productFilter" placeholder="Filter by product name">
+              </label>
+              <label class="wide">
+                <span>Variation</span>
+                <input name="variationFilter" placeholder="Filter by variation">
+              </label>
+              <label class="wide">
+                <span>Optional Tracking Webhook</span>
+                <input name="webhookUrl" value="/api/track" placeholder="/api/track">
+              </label>
+              <label>
+                <span>Live Limit</span>
+                <input name="liveLimit" type="number" min="0" value="25">
+              </label>
+              <label>
+                <span>Date Format</span>
+                <select name="dateFormat">
+                  <option value="auto">Auto</option>
+                  <option value="mdy">MM/DD/YYYY</option>
+                  <option value="dmy">DD/MM/YYYY</option>
+                </select>
+              </label>
+            </div>
+
+            <button class="action" type="submit" id="analyzeButton">Analyze Orders</button>
+          </form>
+          <div class="hint">
+            This online version can use /api/track for live internet checks when hosted on Vercel with tracking API keys configured. CSV and TSV uploads are analyzed in your browser.
+          </div>
+        </section>
+
+        <section class="dashboard">
+          <div class="kpis">
+            <article class="kpi"><span>Open Alerts</span><strong id="kpiTotal">0</strong></article>
+            <article class="kpi red"><span>Failed Delivery</span><strong id="kpiFailed">0</strong></article>
+            <article class="kpi amber"><span>Stuck 10+ Days</span><strong id="kpiStuck">0</strong></article>
+            <article class="kpi blue"><span>Not Delivered</span><strong id="kpiNotDelivered">0</strong></article>
+          </div>
+
+          <div class="bar">
+            <input id="searchInput" type="search" placeholder="Search order, tracking, product, variation">
+            <div class="segment" id="filters">
+              <button type="button" class="active" data-filter="all">All</button>
+              <button type="button" data-filter="failed">Failed</button>
+              <button type="button" data-filter="stuck">Stuck 10+</button>
+              <button type="button" data-filter="not-delivered">Not Delivered</button>
+              <button type="button" data-filter="review">Review</button>
+            </div>
+            <div class="exports">
+              <button type="button" id="exportCsv" disabled>Export CSV</button>
+              <button type="button" id="exportJson" disabled>Export JSON</button>
+            </div>
+          </div>
+
+          <div class="notice" id="notice">Choose a CSV or TSV order file to begin.</div>
+
+          <div class="table-frame">
+            <table>
+              <thead>
+                <tr>
+                  <th>Alert</th>
+                  <th>Order</th>
+                  <th>Product</th>
+                  <th>Tracking</th>
+                  <th>Courier</th>
+                  <th>Latest Update</th>
+                  <th>Days</th>
+                  <th>Tracking Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbody">
+                <tr><td colspan="8" class="empty">Upload a file to see undelivered tracking alerts.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const aliases = {
+        orderId: ["order id", "order number", "order no", "order #", "order", "reference", "invoice number"],
+        status: ["order status", "shipment status", "shipping status", "delivery status", "fulfillment status", "status"],
+        tracking: ["tracking number", "tracking no", "tracking #", "tracking", "tracking id", "awb", "waybill", "waybill number"],
+        courier: ["courier", "carrier", "shipping provider", "shipping provider name", "delivery option type", "delivery option", "shipper"],
+        lastUpdate: ["last update", "latest update", "last shipping update", "shipped time", "last scan", "latest scan date", "last movement", "updated at"],
+        deliveredAt: ["delivered time", "delivered date", "delivery date", "date delivered", "completed time", "completed date"],
+        productName: ["product name", "item name", "product", "item", "title", "listing name"],
+        variation: ["variation", "variant", "variant name", "option", "product variation", "variation name"],
+        event: ["order substatus", "cancel reason", "latest event", "last event", "tracking status", "tracking update", "remarks", "activity", "latest status"]
+      };
+
+      const state = { rows: [], visible: [], filter: "all", fileRows: [], headers: [], columns: {} };
+
+      const form = document.querySelector("#form");
+      const fileInput = document.querySelector("#fileInput");
+      const fileTitle = document.querySelector("#fileTitle");
+      const fileMeta = document.querySelector("#fileMeta");
+      const notice = document.querySelector("#notice");
+      const tbody = document.querySelector("#tbody");
+      const searchInput = document.querySelector("#searchInput");
+      const analyzeButton = document.querySelector("#analyzeButton");
+      const exportCsv = document.querySelector("#exportCsv");
+      const exportJson = document.querySelector("#exportJson");
+      const modePill = document.querySelector("#modePill");
+
+      document.querySelector("#today").value = localIsoDate(new Date());
+
+      fileInput.addEventListener("change", async () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+        fileTitle.textContent = file.name;
+        fileMeta.textContent = `${formatBytes(file.size)} selected`;
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const file = fileInput.files[0];
+        if (!file) {
+          showNotice("Choose a CSV or TSV file first.", "error");
+          return;
+        }
+        setLoading(true);
+        showNotice("Analyzing orders...");
+        try {
+          const text = await file.text();
+          const delimiter = file.name.toLowerCase().endsWith(".tsv") ? "\t" : guessDelimiter(text);
+          const rawRows = parseDelimited(text, delimiter);
+          const parsed = rowsToRecords(rawRows);
+          state.headers = parsed.headers;
+          state.fileRows = parsed.records;
+          state.columns = detectColumns(parsed.headers);
+          state.rows = await analyze(parsed.records, new FormData(form), state.columns);
+          render();
+          const delivered = state.deliveredExcluded || 0;
+          const online = state.liveChecked ? ` Checked ${state.liveChecked} online.` : "";
+          const filters = [];
+          const fd = new FormData(form);
+          if (fd.get("productFilter")) filters.push(`product: ${fd.get("productFilter")}`);
+          if (fd.get("variationFilter")) filters.push(`variation: ${fd.get("variationFilter")}`);
+          showNotice(`${state.rows.length} undelivered tracking alerts found. ${delivered} delivered orders excluded.${filters.length ? " Filters: " + filters.join(", ") + "." : ""}${online}`, "success");
+          exportCsv.disabled = !state.rows.length;
+          exportJson.disabled = !state.rows.length;
+        } catch (error) {
+          console.error(error);
+          state.rows = [];
+          render();
+          showNotice(error.message || "Could not analyze this file.", "error");
+        } finally {
+          setLoading(false);
+        }
+      });
+
+      document.querySelectorAll("#filters button").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.filter = button.dataset.filter;
+          document.querySelectorAll("#filters button").forEach((candidate) => candidate.classList.toggle("active", candidate === button));
+          render();
+        });
+      });
+
+      searchInput.addEventListener("input", render);
+      exportCsv.addEventListener("click", () => downloadText("delivery-alerts.csv", rowsToCsv(state.visible), "text/csv"));
+      exportJson.addEventListener("click", () => downloadText("delivery-alerts.json", JSON.stringify(state.visible, null, 2), "application/json"));
+
+      async function analyze(records, formData, columns) {
+        const today = parseDate(formData.get("today"), "auto") || new Date();
+        const stuckDays = Number(formData.get("stuckDays") || 10);
+        const includeStale = formData.get("includeStale") === "on";
+        const statusFilters = String(formData.get("statusFilter") || "").split(/[,|]/).map(normalizeStatus).filter(Boolean);
+        const productFilter = String(formData.get("productFilter") || "").trim();
+        const variationFilter = String(formData.get("variationFilter") || "").trim();
+        const webhookUrl = String(formData.get("webhookUrl") || "").trim();
+        const liveLimit = Number(formData.get("liveLimit") || 0);
+        const dateFormat = formData.get("dateFormat") || "auto";
+        state.deliveredExcluded = 0;
+        state.liveChecked = 0;
+
+        const output = [];
+        for (const record of records) {
+          const orderId = value(record, columns.orderId);
+          const status = value(record, columns.status);
+          const trackingNumber = value(record, columns.tracking);
+          const courier = firstValue(record, [columns.courier, ...(columns.courierFallbacks || [])]);
+          const productName = value(record, columns.productName);
+          const variation = value(record, columns.variation);
+          if (!matches(productName, productFilter) || !matches(variation, variationFilter)) continue;
+
+          const shippedAt = value(record, columns.lastUpdate);
+          const deliveredAt = value(record, columns.deliveredAt);
+          const eventHeaders = [columns.event, ...(columns.eventFallbacks || [])];
+          const latestEventFromFile = bestEvent(record, eventHeaders);
+          const allEvents = joinedValues(record, eventHeaders);
+          const fileOutcome = `${status} ${allEvents} ${deliveredAt}`;
+          const failedFromFile = hasFailed(fileOutcome);
+          const deliveredFromFile = Boolean(deliveredAt) || hasDelivered(fileOutcome);
+
+          if (deliveredFromFile && !failedFromFile) {
+            state.deliveredExcluded += 1;
+            continue;
+          }
+
+          const statusInScope = !statusFilters.length || statusFilters.some((filter) => normalizeStatus(status).includes(filter));
+          if (!statusInScope && !failedFromFile) continue;
+
+          let live = null;
+          if (webhookUrl && trackingNumber && state.liveChecked < liveLimit) {
+            state.liveChecked += 1;
+            live = await lookupWebhook(webhookUrl, { trackingNumber, courier, orderId });
+          }
+
+          const latestUpdateRaw = live?.latestEventAt || shippedAt;
+          const latestUpdate = parseDate(latestUpdateRaw, dateFormat);
+          const daysWithoutUpdate = latestUpdate ? daysBetween(today, latestUpdate) : null;
+          const latestEvent = live?.latestEvent || latestEventFromFile;
+          const deliveryStatus = live?.deliveryStatus || "";
+          const outcome = `${status} ${deliveryStatus} ${latestEvent} ${allEvents} ${deliveredAt}`;
+          const failed = hasFailed(outcome) || Boolean(live?.error);
+          const delivered = !failed && (Boolean(deliveredAt) || hasDelivered(outcome));
+
+          if (delivered) {
+            state.deliveredExcluded += 1;
+            continue;
+          }
+
+          let alertLevel = "not-delivered";
+          let alertReason = "Not marked delivered";
+          if (!trackingNumber) {
+            alertLevel = "review";
+            alertReason = "Missing tracking number";
+          } else if (live?.error) {
+            alertLevel = "review";
+            alertReason = live.error;
+          } else if (failed) {
+            alertLevel = "failed";
+            alertReason = "Failed delivery";
+          } else if (!latestUpdate) {
+            alertLevel = "review";
+            alertReason = "Missing latest tracking update date";
+          } else if (includeStale && daysWithoutUpdate >= stuckDays) {
+            alertLevel = "stuck";
+            alertReason = `No courier update for ${daysWithoutUpdate} days`;
+          }
+
+          output.push({
+            alertLevel, alertReason, orderId, status, productName, variation, trackingNumber, courier,
+            latestUpdateRaw, latestUpdateISO: latestUpdate ? toIsoDate(latestUpdate) : "",
+            daysWithoutUpdate, latestEvent, deliveryStatus, trackingUrl: live?.trackingUrl || "",
+            source: live?.latestEventAt ? "webhook" : "spreadsheet", rowNumber: record.__rowNumber
+          });
+        }
+
+        output.sort((a, b) => rank(a.alertLevel) - rank(b.alertLevel) || (b.daysWithoutUpdate ?? -1) - (a.daysWithoutUpdate ?? -1));
+        return output;
+      }
+
+      async function lookupWebhook(url, payload) {
+        try {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) return { error: `Tracking lookup returned ${response.status}` };
+          const data = await response.json();
+          return {
+            latestEventAt: data.latestEventAt || data.latestUpdateAt || data.lastUpdateAt || data.eventDate || data.date || "",
+            latestEvent: data.latestEvent || data.latestStatus || data.status || data.message || "",
+            deliveryStatus: data.deliveryStatus || data.status || "",
+            trackingUrl: data.trackingUrl || data.publicUrl || data.url || ""
+          };
+        } catch (error) {
+          return { error: "Live lookup blocked or unavailable" };
+        }
+      }
+
+      function render() {
+        const query = searchInput.value.trim().toLowerCase();
+        const rows = state.rows.filter((row) => {
+          if (state.filter !== "all" && row.alertLevel !== state.filter) return false;
+          if (!query) return true;
+          return [row.alertReason, row.orderId, row.status, row.productName, row.variation, row.trackingNumber, row.courier, row.latestEvent, row.deliveryStatus]
+            .some((value) => String(value || "").toLowerCase().includes(query));
+        });
+        state.visible = rows;
+
+        const summary = rows.reduce((acc, row) => {
+          acc.total += 1;
+          acc[row.alertLevel] = (acc[row.alertLevel] || 0) + 1;
+          return acc;
+        }, { total: 0, failed: 0, stuck: 0, "not-delivered": 0, review: 0 });
+
+        document.querySelector("#kpiTotal").textContent = summary.total;
+        document.querySelector("#kpiFailed").textContent = summary.failed;
+        document.querySelector("#kpiStuck").textContent = summary.stuck;
+        document.querySelector("#kpiNotDelivered").textContent = summary["not-delivered"];
+
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty">No orders match the current view.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map((row) => `
+          <tr>
+            <td><span class="badge badge-${escapeHtml(row.alertLevel)}">${escapeHtml(label(row.alertLevel))}</span><span class="sub">${escapeHtml(row.alertReason)}</span></td>
+            <td><span class="main">${escapeHtml(row.orderId || "Row " + row.rowNumber)}</span><span class="sub">${escapeHtml(row.status || "")}</span></td>
+            <td><span class="main">${escapeHtml(row.productName || "")}</span><span class="sub">${escapeHtml(row.variation || "")}</span></td>
+            <td><span class="main">${escapeHtml(row.trackingNumber || "Missing")}</span><span class="sub">${escapeHtml(row.source || "")}</span></td>
+            <td>${escapeHtml(row.courier || "")}</td>
+            <td><span class="main">${escapeHtml(row.latestUpdateISO || "Missing")}</span><span class="sub">${escapeHtml(row.latestUpdateRaw || "")}</span></td>
+            <td>${row.daysWithoutUpdate == null ? "" : escapeHtml(row.daysWithoutUpdate)}</td>
+            <td><span class="main">${escapeHtml(row.latestEvent || row.deliveryStatus || "")}</span><span class="sub">${escapeHtml(row.deliveryStatus || "")}</span></td>
+          </tr>
+        `).join("");
+      }
+
+      function parseDelimited(text, delimiter) {
+        const cleaned = text.replace(/^\\uFEFF/, "");
+        const rows = [];
+        let row = [], cell = "", quoted = false;
+        for (let i = 0; i < cleaned.length; i += 1) {
+          const char = cleaned[i], next = cleaned[i + 1];
+          if (quoted) {
+            if (char === '"' && next === '"') { cell += '"'; i += 1; }
+            else if (char === '"') quoted = false;
+            else cell += char;
+          } else if (char === '"') quoted = true;
+          else if (char === delimiter) { row.push(cell); cell = ""; }
+          else if (char === "\\n") { row.push(cell.replace(/\\r$/, "")); rows.push(row); row = []; cell = ""; }
+          else cell += char;
+        }
+        if (cell.length || row.length) { row.push(cell.replace(/\\r$/, "")); rows.push(row); }
+        return rows.filter((candidate) => candidate.some((value) => String(value || "").trim()));
+      }
+
+      function rowsToRecords(rows) {
+        let headerIndex = 0, bestScore = -1;
+        for (let i = 0; i < Math.min(rows.length, 30); i += 1) {
+          const score = rows[i].filter(Boolean).length + rows[i].reduce((sum, value) => {
+            return sum + Object.values(aliases).some((list) => scoreHeader(value, list) >= 70) * 6;
+          }, 0);
+          if (score > bestScore) { bestScore = score; headerIndex = i; }
+        }
+        const headers = uniqueHeaders(rows[headerIndex] || []);
+        const records = [];
+        for (let i = headerIndex + 1; i < rows.length; i += 1) {
+          if (!rows[i].some((value) => String(value || "").trim())) continue;
+          const record = { __rowNumber: i + 1 };
+          headers.forEach((header, index) => record[header] = rows[i][index] ?? "");
+          records.push(record);
+        }
+        return { headers, records };
+      }
+
+      function detectColumns(headers) {
+        const used = new Set();
+        const out = {};
+        for (const key of ["orderId", "status", "tracking", "courier", "lastUpdate", "deliveredAt", "productName", "variation", "event"]) {
+          let best = null;
+          for (const header of headers) {
+            if (used.has(header)) continue;
+            const score = scoreHeader(header, aliases[key] || []);
+            if (!best || score > best.score) best = { header, score };
+          }
+          out[key] = best && best.score >= 54 ? best.header : null;
+          if (out[key]) used.add(out[key]);
+        }
+        out.courierFallbacks = headers.filter((header) => header !== out.courier && scoreHeader(header, aliases.courier) >= 54).slice(0, 4);
+        out.eventFallbacks = headers.filter((header) => header !== out.event && scoreHeader(header, aliases.event) >= 54).slice(0, 6);
+        return out;
+      }
+
+      function uniqueHeaders(row) {
+        const counts = new Map();
+        return row.map((value, index) => {
+          const base = String(value || "").trim() || `Column ${index + 1}`;
+          const count = counts.get(base) || 0;
+          counts.set(base, count + 1);
+          return count ? `${base} ${count + 1}` : base;
+        });
+      }
+
+      function scoreHeader(header, list) {
+        const key = normalizeKey(header), compact = key.replace(/\\s+/g, "");
+        let best = 0;
+        for (const alias of list) {
+          const aliasKey = normalizeKey(alias), aliasCompact = aliasKey.replace(/\\s+/g, "");
+          if (key === aliasKey) best = Math.max(best, 100);
+          else if (compact === aliasCompact) best = Math.max(best, 96);
+          else if (key.includes(aliasKey)) best = Math.max(best, 76);
+          else if (aliasKey.includes(key) && key.length >= 5) best = Math.max(best, 54);
+        }
+        return best;
+      }
+
+      function hasDelivered(text) {
+        if (hasPhrase(text, ["not delivered", "undelivered", "failed delivery", "delivery failed", "unable to deliver", "return to sender"])) return false;
+        return hasPhrase(text, ["delivered", "delivery completed", "completed", "signed for", "received by customer"]);
+      }
+
+      function hasFailed(text) {
+        return hasPhrase(text, ["failed delivery", "delivery failed", "failed to deliver", "unable to deliver", "delivery unsuccessful", "undeliverable", "not delivered", "attempted delivery", "address issue", "return to sender", "returned to sender", "refused", "package delivery failed", "exception"]);
+      }
+
+      function hasPhrase(text, phrases) {
+        const normalized = normalizeStatus(text);
+        return phrases.some((phrase) => normalized.includes(normalizeStatus(phrase)));
+      }
+
+      function value(record, header) { return header ? String(record[header] ?? "").trim() : ""; }
+      function firstValue(record, headers) { for (const header of headers.filter(Boolean)) { const found = value(record, header); if (found) return found; } return ""; }
+      function joinedValues(record, headers) { return headers.filter(Boolean).map((header) => value(record, header)).filter(Boolean).join(" | "); }
+      function bestEvent(record, headers) { const values = headers.filter(Boolean).map((header) => value(record, header)).filter(Boolean); return values.find(hasFailed) || values[0] || ""; }
+      function matches(text, filter) { return !filter || normalizeStatus(text).includes(normalizeStatus(filter)); }
+      function normalizeKey(text) { return String(text || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+      function normalizeStatus(text) { return String(text || "").trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\\s+/g, " "); }
+      function rank(level) { return { failed: 0, stuck: 1, "not-delivered": 2, review: 3 }[level] ?? 9; }
+      function label(level) { return { failed: "Failed Delivery", stuck: "Stuck 10+ Days", "not-delivered": "Not Delivered", review: "Needs Review" }[level] || level; }
+      function guessDelimiter(text) { const line = text.split(/\\r?\\n/).find((v) => v.trim()) || ""; return ((line.match(/\\t/g) || []).length > (line.match(/,/g) || []).length) ? "\\t" : ","; }
+      function daysBetween(today, earlier) { return Math.max(0, Math.floor((dateOnly(today) - dateOnly(earlier)) / 86400000)); }
+      function dateOnly(date) { return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())); }
+      function toIsoDate(date) { return dateOnly(date).toISOString().slice(0, 10); }
+
+      function parseDate(value, format) {
+        const raw = String(value || "").trim();
+        if (!raw) return null;
+        if (/^\\d+(\\.\\d+)?$/.test(raw)) return new Date(Date.UTC(1899, 11, 30) + Number(raw) * 86400000);
+        const iso = raw.match(/^(\\d{4})[-/](\\d{1,2})[-/](\\d{1,2})/);
+        if (iso) return safeDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+        const short = raw.match(/^(\\d{1,2})[-/](\\d{1,2})[-/](\\d{2,4})/);
+        if (short) {
+          let a = Number(short[1]), b = Number(short[2]), y = Number(short[3]);
+          if (y < 100) y += y >= 70 ? 1900 : 2000;
+          const month = format === "dmy" || (format === "auto" && a > 12) ? b : a;
+          const day = format === "dmy" || (format === "auto" && a > 12) ? a : b;
+          return safeDate(y, month, day);
+        }
+        const builtIn = new Date(raw);
+        return Number.isNaN(builtIn.getTime()) ? null : builtIn;
+      }
+
+      function safeDate(year, month, day) {
+        const date = new Date(Date.UTC(year, month - 1, day));
+        return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : null;
+      }
+
+      function rowsToCsv(rows) {
+        const headers = ["Alert", "Reason", "Order ID", "Status", "Product Name", "Variation", "Tracking Number", "Courier", "Latest Update", "Days Without Update", "Latest Event", "Delivery Status", "Source Row"];
+        const lines = [headers, ...rows.map((row) => [label(row.alertLevel), row.alertReason, row.orderId, row.status, row.productName, row.variation, row.trackingNumber, row.courier, row.latestUpdateISO, row.daysWithoutUpdate ?? "", row.latestEvent, row.deliveryStatus, row.rowNumber])];
+        return lines.map((line) => line.map(csvCell).join(",")).join("\\n");
+      }
+
+      function csvCell(value) {
+        const text = String(value ?? "");
+        return /[",\\n\\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+      }
+
+      function downloadText(filename, text, type) {
+        const blob = new Blob([text], { type });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function showNotice(message, type = "") {
+        notice.textContent = message;
+        notice.classList.toggle("error", type === "error");
+        notice.classList.toggle("success", type === "success");
+      }
+
+      function setLoading(isLoading) {
+        analyzeButton.disabled = isLoading;
+        analyzeButton.textContent = isLoading ? "Analyzing..." : "Analyze Orders";
+      }
+
+      function localIsoDate(date) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+      }
+    </script>
+  </body>
+</html>
